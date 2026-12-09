@@ -1,56 +1,95 @@
-Este repositorio es una serie de tutoriales sobre ros2.
+# ROS 2 Start
 
-## instalación del docker
+Entorno y ejercicios introductorios para aprender ROS 2 Humble con TurtleSim, Python, herramientas de inspección y `lesson_urdf` como práctica posterior.
 
-0. Copiar esta carpeta en un lugar conocido
- ```
-	git clone https://github.com/olmerg/ros2_start.git
-	cd ros2_start
-	git submodule update --init
- ```
-1. [recomendado]descargar la imagen del docker (solo la primera vez)
+## Ruta del proyecto
 
-	docker pull osrf/ros:foxy-desktop
+1. [Introducción a ROS 2](Introduction/Introduction.md)
+2. [Programación básica con Python](src/py_basic_examples/README.md)
+3. [Tareas de exploración](EXPLORACION.md)
+4. Práctica URDF: [lesson_urdf](https://github.com/olmerg/lesson_urdf)
 
-2. (linux)dar permisos para que pueda tener interface grafica el docker
+El repositorio usa Ubuntu 22.04 y ROS 2 Humble dentro de Docker. `lesson_urdf` ya es un repositorio independiente.
 
-	xhost +si:localuser:root
+## Iniciar el entorno
 
-para **Windows** cambiar en [docker-compose](docker-compose.yml) la variable *DISPLAY=$DISPLAY* por *DISPLAY=host.docker.internal:0.0* (linea 14 por linea 15) . Adicionalmente se debe instalar [XServer for Windows](https://sourceforge.net/projects/vcxsrv/). Ayuda [video](https://www.youtube.com/watch?v=BDilFZ9C9mw)
+Desde WSL2 con Docker Desktop:
 
-para **MAC es necesario instalar  XQuartz y cambiar el DISPLAY igual que en windows. Ayuda [x-apps on mac](http://mamykin.com/posts/running-x-apps-on-mac-with-docker/). La ultima prueba en mac funcion la interface grafica pero no sirvio la comunicación entre nodos, en teoria deberia ser comentar la linea *network_mode: "host"*. Ayuda [ros answer](https://answers.ros.org/question/374042/nodes-cant-talk-to-host-when-running-ros2-in-docker-on-macos/) [tutorial](https://docs.ros.org/en/foxy/How-To-Guides/Run-2-nodes-in-single-or-separate-docker-containers.html)
+```bash
+docker compose -f docker-compose.yml -f compose.wsl.yaml up --build
+```
 
-3. ejecutar el docker
+Desde Linux nativo:
 
-	docker compose up --build	
+```bash
+docker compose -f docker-compose.yml -f compose.linux.yaml up --build
+```
 
-4. en nuevas consolas abrir lineas de comando (o realizarlo por visual studio code)
+El contenedor compila el workspace al iniciar y abre una terminal con el entorno cargado. Para otra terminal:
 
-	docker exec -it utadeo-development /bin/bash
+```bash
+docker compose -f docker-compose.yml -f compose.wsl.yaml exec ros2-start bash
+```
 
-5. Probar los conceptos de ROS con [tutorial turtlesim](Introduction/Introduction.md)
+En Linux cambie `compose.wsl.yaml` por `compose.linux.yaml`.
 
-6. [tutorial programación en python](src/py_basic_examples/README.md). Se recomienda crear un paquete con un nombre diferente que py_basic_examples	y realizar los 3 nodos descritos en el tutorial.
+## Compilación manual
 
-7. Ejecutar el proyecto de [lesson_urdf](https://github.com/olmerg/lesson_urdf)
-	colcon build --symlink-install
-	. install/setup.bash
-	ros2 launch lesson_urdf view_robot_launch.py
+```bash
+cd /workspace
+colcon build --symlink-install
+source install/setup.bash
+```
 
-8. Realiza tu propio urdf en un nuevo paquete.
+## Primer ejercicio: TurtleSim
 
-9. Realiza sugerencias o mejoras en este repositorio creando un issue o un pull request
+En tres terminales dentro del contenedor:
 
+```bash
+ros2 run turtlesim turtlesim_node
+```
 
-Algunos comandos sobre docker
-		
-- Para ejecutar un solo comando
-	docker exec -it utadeo-development /bin/bash -c "ifconfig"
+```bash
+ros2 run turtlesim turtle_teleop_key
+```
 
-	docker exec -it utadeo-development /bin/bash -c "source /opt/ros/foxy/setup.bash;ros2 topic list"
+```bash
+ros2 run rqt_graph rqt_graph
+```
 
--	para ejecutar sin el docker compose (Linux)
+Explore primero el sistema antes de programar:
 
-	docker run -it --net=host  --env="QT_X11_NO_MITSHM=1" -v "/tmp/.X11-unix:/tmp/.X11-unix:rw" -e DISPLAY=$DISPLAY -v $HOME/.Xauthority:/home/.Xauthority -v ~/utadeo_ws:/home/ws osrf/ros:foxy-desktop
+```bash
+ros2 node list
+ros2 topic list -t
+ros2 topic echo /turtle1/cmd_vel
+```
 
-Realizado por olmerg para Utadeo.
+## Ejemplos Python
+
+El paquete `py_basic_examples` contiene:
+
+- `talker`: publica un mensaje periódico.
+- `listener`: recibe y muestra el mensaje.
+- `circle_turtle`: publica velocidad angular y lineal para TurtleSim.
+
+```bash
+ros2 run py_basic_examples talker
+ros2 run py_basic_examples listener
+ros2 run py_basic_examples circle_turtle
+```
+
+El README del paquete explica cómo construir estos ejemplos paso a paso.
+
+## Herramientas que se esperan
+
+- CLI: `ros2 node`, `topic`, `service`, `action`, `param`, `pkg`, `bag`, `doctor`.
+- Visuales: `rqt_graph`, `rqt`, RViz2.
+- Construcción: `colcon`, `rosdep`.
+- Registro: `ros2 bag`.
+
+Use [EXPLORACION.md](EXPLORACION.md) para investigar el grafo y formular preguntas antes de modificar código.
+
+## Siguiente práctica
+
+Después de comprender nodos, topics y launch, continúe con `lesson_urdf` para estudiar links, joints, visualización y transformaciones.

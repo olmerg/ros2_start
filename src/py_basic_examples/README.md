@@ -1,203 +1,116 @@
-Programming in ROS2
-===================
+# Ejemplos básicos con Python
 
-based in [ros docs-foxy](https://docs.ros.org/en/foxy/Tutorials.html#beginner-client-libraries)
+El paquete `py_basic_examples` conserva tres ejercicios sencillos para estudiar nodos y mensajes con `rclpy`.
 
-Create Workspace (not apply for docker)
-----------------
+## Publicador y suscriptor
 
--   Install required
+El publicador crea un nodo, publica `std_msgs/msg/String` en `message` y espera entre publicaciones.
 
-    *sudo apt install python3-colcon-common-extensions*
-
-    *sudo apt-get install python3-rosdep2*
-
--   Create Workspace
-
-    *mkdir -p \~/ros2_start/src*
-
-    *cd \~/ros2_start/src*
-
--   Build
-
-    colcon build
-
-Underlay Vs overLay
-
-*echo source \~/ros2_start/install/setup.bash \>\> \~/.bashrc*
-
-Programming in Python
-----------------
-
-- Create a package:
+```bash
+ros2 run py_basic_examples talker
 ```
-	cd src
-	ros2 pkg create --build-type ament_python py_basic_examples
-```
-- Create the python file min_publisher.py in folder ~/utadeo_ws/src/py_basic_examples/py_basic_examples
 
-```
-import rclpy
-from rclpy.node import Node
-from std_msgs.msg import String
+En otra terminal:
 
+```bash
+ros2 run py_basic_examples listener
+```
+
+Exploración:
+
+```bash
+ros2 node list
+ros2 topic list -t
+ros2 topic info /message
+ros2 topic echo /message
+ros2 topic hz /message
+```
+
+## Cómo se construye el publicador
+
+```python
 class MinimalPublisher(Node):
-
     def __init__(self):
         super().__init__('minimal_publisher')
-        self.publisher_ = self.create_publisher(String, 'menssage', 10)
-        timer_period = 0.5  # seconds
-        self.timer = self.create_timer(timer_period, self.timer_callback)
+        self.publisher_ = self.create_publisher(String, 'message', 10)
+        self.timer = self.create_timer(0.5, self.timer_callback)
         self.i = 0
 
     def timer_callback(self):
         msg = String()
-        msg.data = 'Hello World: %d' % self.i
+        msg.data = f'Hello World: {self.i}'
         self.publisher_.publish(msg)
-        self.get_logger().info('Publishing: "%s"' % msg.data)
         self.i += 1
-
-
-def main(args=None):
-    rclpy.init(args=args)
-    minimal_publisher = MinimalPublisher()
-    rclpy.spin(minimal_publisher)
-    # Destroy the node explicitly(optional)
-    minimal_publisher.destroy_node()
-    rclpy.shutdown()
-
-if __name__ == '__main__':
-    main()
-```
-- Create the python file min_subscriber.py in the folder ~/utadeo_ws/src/py_basic_examples/py_basic_examples
-```
-import rclpy
-from rclpy.node import Node
-from std_msgs.msg import String
-
-class MinimalSubscriber(Node):
-
-    def __init__(self):
-        super().__init__('minimal_subscriber')
-        self.subscription = self.create_subscription(
-            String,
-            'menssage',
-            self.listener_callback,
-            10)
-        self.subscription  # prevent unused variable warning
-
-    def listener_callback(self, msg):
-        self.get_logger().info('I heard: "%s"' % msg.data)
-
-def main(args=None):
-    rclpy.init(args=args)
-    minimal_subscriber = MinimalSubscriber()
-    rclpy.spin(minimal_subscriber)
-    # Destroy the node explicitly (optional)
-    minimal_subscriber.destroy_node()
-    rclpy.shutdown()
-
-if __name__ == '__main__':
-    main()
 ```
 
-- open the file ~/utadeo_ws/src/py_basic_examples/package.xml and modify
-```
-    <name>py_basic_examples</name>
-    <version>0.0.0</version>
-    <description>TODO: Package description</description>
-    <maintainer email="robot@todo.todo">robot</maintainer>
-    <license>TODO: License declaration</license>
+Preguntas:
+
+- ¿Qué sucede si cambia la profundidad de cola de 10 a 1?
+- ¿Qué cambia si aumenta la frecuencia?
+- ¿El suscriptor necesita conocer el publicador?
+
+## Cómo se construye el suscriptor
+
+```python
+self.subscription = self.create_subscription(
+    String,
+    'message',
+    self.listener_callback,
+    10)
 ```
 
-- configure the executable in the file ~/utadeo_ws/src/py_basic_examples/setup.py
+```python
+def listener_callback(self, msg):
+    self.get_logger().info(f'I heard: "{msg.data}"')
 ```
+
+## TurtleSim en forma de publicador
+
+`circle_turtle` publica `geometry_msgs/msg/Twist` para generar un movimiento circular.
+
+En una terminal:
+
+```bash
+ros2 run turtlesim turtlesim_node
+```
+
+En otra:
+
+```bash
+ros2 run py_basic_examples circle_turtle
+```
+
+Si decide conectar el nodo al topic con namespace, use remapping:
+
+```bash
+ros2 run turtlesim turtlesim_node --ros-args --remap turtle1/cmd_vel:=/cmd_vel
+```
+
+## Registro del paquete
+
+Los ejecutables se registran en `setup.py`:
+
+```python
 entry_points={
-        'console_scripts': [
-                'talker = py_basic_examples.min_publisher:main',
-                'listener = py_basic_examples.min_subscriber:main',
-        ],
+    'console_scripts': [
+        'talker = py_basic_examples.min_publisher:main',
+        'listener = py_basic_examples.min_subscriber:main',
+        'circle_turtle = py_basic_examples.circle_turtle:main',
+    ],
 },
 ```
-- the file setup.cfg configure for ros2 where is the package(do not change)
 
-- You should have installed the packages (*rclpy* e *std_msgs*), but is better to execute in console `rosdep`.
-```
-	cd ~/utadeo_ws/
-	rosdep install -i --from-path src/py_basic_examples --rosdistro galactic -y
-```
-- compile for generate the link to the  script with ros2
-```
-	cd ~/utadeo_ws/
-	colcon build --packages-select py_basic_examples
-```
+Las dependencias usadas por estos ejemplos se declaran en `package.xml`: `rclpy`, `std_msgs` y `geometry_msgs`.
 
-## testing
+## Compilar
 
-- **console one** publisher 
-```
-	cd ~/utadeo_ws
-	. install/setup.bash
-	ros2 run py_basic_examples talker
-```	
-- **console two** suscriber 
-```
-	cd ~/utadeo_ws
-	. install/setup.bash
-	ros2 run py_basic_examples listener
+```bash
+cd /workspace
+rosdep install --from-paths src --ignore-src --rosdistro humble -r -y
+colcon build --packages-select py_basic_examples
+source install/setup.bash
 ```
 
-- **console three** review the node graph with rqt
-```
-	rqt
-```
- 
-## Connecting to Turtlesim (our robot)
+## Siguientes exploraciones
 
-We are going to modify the publisher to move the robot in circle.
-
-Modify th file min_publisher.py to circle_turtle.py :
-
-- add library to twist message
-	from geometry_msgs.msg import Twist
-- change node name:
-```
-	super().__init__('circle_turtle')
-```
-- change type of message and name of topy
-```
-	self.publisher_ = self.create_publisher(Twist, 'cmd_vel', 10)
-```
-- modify the function `timer_callback` to send the required type of message.
-```
-    def timer_callback(self):
-        msg = Twist()
-        msg.linear.x = 0.5
-        msg.angular.z = 0.5
-        self.publisher_.publish(msg)
-        self.get_logger().info(f'linear vel: {msg.linear.x}, angular vel {msg.angular.z}' )
-        self.i += 1
-```
-- modify  *package.xml* to add the package `geometry_msgs` after the license tag:
- 
-	<exec_depend>geometry_msgs<exec_depend>
-
-- add the executable in *setup.py*
-```
-'console_scripts': [
-                'talker = py_basic_examples.min_publisher:main',
-                'listener = py_basic_examples.min_subscriber:main',
-                'circle_turtle = py_basic_examples.circle_turtle:main',
-        ],
-```
-- execute the script
-```
-	cd ~/utadeo_ws
-	. install/setup.bash
-	ros2 run py_basic_examples circle_turtle
-```
-- execute the robot
-```
-	ros2 run turtlesim turtlesim_node --ros-args --remap turtle1/cmd_vel:=/cmd_vel
-```
-
+Use [EXPLORACION.md](../../../EXPLORACION.md) para investigar topic, parámetros, QoS, rosbag, RQT y launch sin asumir que el código generado por un asistente es correcto.

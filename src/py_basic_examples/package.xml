@@ -2,13 +2,14 @@
 <?xml-model href="http://download.ros.org/schema/package_format2.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="2">
   <name>py_basic_examples</name>
-  <version>0.9.4</version>
-  <description>Examples of minimal subscribers using rclpy.</description>
+  <version>0.1.0</version>
+  <description>Ejemplos introductorios de publicadores y suscriptores con rclpy.</description>
   <maintainer email="olmerg@gmail.com">olmerg</maintainer>
   <license>Apache License 2.0</license>
 
   <exec_depend>rclpy</exec_depend>
   <exec_depend>std_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
 
   <!-- These test dependencies are optional
   Their purpose is to make sure that the code passes the linters -->
