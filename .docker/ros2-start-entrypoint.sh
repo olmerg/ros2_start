@@ -10,4 +10,4 @@ rosdep install --from-paths src --ignore-src --rosdistro "$ROS_DISTRO" -r -y
 colcon build --symlink-install
 source /workspace/install/setup.bash
 
-exec "$@"
+exec sleep infinity

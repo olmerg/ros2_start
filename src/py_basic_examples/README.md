@@ -66,7 +66,7 @@ def listener_callback(self, msg):
 
 ## TurtleSim en forma de publicador
 
-`circle_turtle` publica `geometry_msgs/msg/Twist` para generar un movimiento circular.
+`circle_turtle` publica `geometry_msgs/msg/Twist` en `/turtle1/cmd_vel` para generar un movimiento circular.
 
 En una terminal:
 
@@ -78,12 +78,6 @@ En otra:
 
 ```bash
 ros2 run py_basic_examples circle_turtle
-```
-
-Si decide conectar el nodo al topic con namespace, use remapping:
-
-```bash
-ros2 run turtlesim turtlesim_node --ros-args --remap turtle1/cmd_vel:=/cmd_vel
 ```
 
 ## Registro del paquete

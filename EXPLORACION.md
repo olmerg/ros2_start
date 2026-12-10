@@ -1,142 +1,172 @@
-# Tareas de exploración con ROS 2
+# Exploración práctica de ROS 2
 
-Estas actividades conservan los ejemplos sencillos, pero piden usar CLI, RQT y registros para entender el sistema antes de modificarlo.
+Lea primero [Introduction/Introduction.md](Introduction/Introduction.md). En esta práctica, cada bloque parte de una hipótesis y termina con evidencia observable.
 
-## Regla de trabajo
+## Preparación
 
-1. Observe el sistema actual.
-2. Escriba una hipótesis sobre el comportamiento.
-3. Ejecute un comando o cambie una variable.
-4. Compare el resultado con la hipótesis.
-5. Use una herramienta distinta para confirmar la evidencia.
+```bash
+cd /workspace
+colcon build --packages-select py_basic_examples cpp_basic_examples
+source install/setup.bash
+```
 
-Un asistente de código puede explicar un error o generar una variante, pero no sustituye los comandos de inspección ni las pruebas.
+## 1. Observar TurtleSim
 
-## 1. Mapa del sistema
+En tres terminales:
 
-Inicie `talker` y `listener`.
+```bash
+ros2 run turtlesim turtlesim_node
+```
+
+```bash
+ros2 run turtlesim turtle_teleop_key
+```
+
+```bash
+ros2 run rqt_graph rqt_graph
+```
+
+Inspeccione:
 
 ```bash
 ros2 node list
 ros2 topic list -t
-ros2 topic info /message
-ros2 node info /minimal_publisher
-ros2 node info /minimal_subscriber
-ros2 run rqt_graph rqt_graph
+ros2 topic info /turtle1/cmd_vel
+ros2 topic echo /turtle1/cmd_vel
 ```
 
-Explique el sistema con nombres de nodos, topics, mensajes y direcciones del flujo. ¿Qué cambiaría al renombrar el topic?
+Evidencia: dibuje el flujo desde el nodo de teleoperación hasta TurtleSim e identifique el tipo de mensaje.
 
-## 2. Frecuencia y pérdida de datos
+## 2. Mismo movimiento desde CLI, Python y C++
+
+Detenga el control por teclado. Publique un único comando desde CLI:
 
 ```bash
+ros2 topic pub --once /turtle1/cmd_vel geometry_msgs/msg/Twist \
+  '{linear: {x: 0.5}, angular: {z: 0.5}}'
+```
+
+Ejecute la versión Python:
+
+```bash
+ros2 run py_basic_examples circle_turtle
+```
+
+Deténgala con `Ctrl+C` y ejecute la versión C++:
+
+```bash
+ros2 run cpp_basic_examples circle_turtle
+```
+
+Ambos nodos deben publicar cada 0.5 segundos:
+
+- topic: `/turtle1/cmd_vel`;
+- tipo: `geometry_msgs/msg/Twist`;
+- `linear.x = 0.5`;
+- `angular.z = 0.5`.
+
+Compare en otra terminal:
+
+```bash
+ros2 topic echo /turtle1/cmd_vel
+ros2 topic hz /turtle1/cmd_vel
+ros2 topic info /turtle1/cmd_vel --verbose
+```
+
+Evidencia: ¿qué cambia entre CLI, Python y C++? ¿Qué permanece igual en topic, tipo, datos y movimiento?
+
+## 3. Publicador y suscriptor entre lenguajes
+
+Ejecute estas combinaciones, una pareja a la vez.
+
+Python publica y Python escucha:
+
+```bash
+ros2 run py_basic_examples talker
+ros2 run py_basic_examples listener
+```
+
+Python publica y C++ escucha:
+
+```bash
+ros2 run py_basic_examples talker
+ros2 run cpp_basic_examples listener
+```
+
+C++ publica y Python escucha:
+
+```bash
+ros2 run cpp_basic_examples talker
+ros2 run py_basic_examples listener
+```
+
+Ambos publicadores usan `/message` con `std_msgs/msg/String`. Observe:
+
+```bash
+ros2 node list
+ros2 topic info /message
 ros2 topic hz /message
 ros2 topic bw /message
 ros2 topic echo --once /message
 ```
 
-Cambie el período del timer. Compare frecuencia esperada y observada. Después cambie temporalmente la profundidad de cola y discuta el efecto sin asumir que la pérdida es visible.
+Evidencia: explique por qué un nodo Python recibe mensajes producidos por C++.
 
-## 3. Descubrir interfaces
+## 4. Cambiar frecuencia
 
-```bash
-ros2 interface list
-ros2 interface show std_msgs/msg/String
-ros2 interface show geometry_msgs/msg/Twist
-ros2 interface proto geometry_msgs/msg/Twist
-```
-
-Identifique campos, tipos, unidades y valores válidos. Escriba el JSON/YAML mínimo para publicar un movimiento.
-
-## 4. CLI contra Python
-
-Publique desde terminal y reproduzca el mismo dato desde Python:
+En un publicador, cambie temporalmente el timer de 0.5 s a 0.1 s, reconstruya y mida:
 
 ```bash
-ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.5}, angular: {z: 0.5}}'
+colcon build --packages-select py_basic_examples cpp_basic_examples
+source install/setup.bash
+ros2 topic hz /message
 ```
 
-Compare latencia, repetición, control de finalización y facilidad de automatización.
+Hipótesis: la frecuencia observada estará cerca de 10 Hz. Registre diferencias y restaure el valor original.
 
-## 5. Servicios y acciones con TurtleSim
+## 5. Services, actions y parameters
+
+Con TurtleSim activo:
 
 ```bash
 ros2 service list -t
 ros2 service call /clear std_srvs/srv/Empty
 ros2 action list -t
-ros2 action send_goal /turtle1/rotate_absolute turtlesim/action/RotateAbsolute '{theta: 1.57}' --feedback
-```
-
-Describa cuándo una llamada síncrona es suficiente y cuándo necesita feedback o cancelación.
-
-## 6. Parámetros
-
-```bash
+ros2 action send_goal /turtle1/rotate_absolute \
+  turtlesim/action/RotateAbsolute '{theta: 1.57}' --feedback
 ros2 param list /turtlesim
-ros2 param describe /turtlesim background_r
 ros2 param get /turtlesim background_r
 ros2 param set /turtlesim background_r 80
 ```
 
-¿Cuál es la diferencia entre un dato publicado y un parámetro configurado?
+Evidencia: clasifique cada operación como solicitud-respuesta, tarea larga o configuración.
 
-## 7. Diagnóstico
-
-```bash
-ros2 doctor --report
-ros2 daemon status
-ros2 pkg list
-ros2 pkg executables turtlesim
-```
-
-Use el reporte para distinguir un problema de ROS, una variable de entorno, una red, un paquete o una interfaz gráfica.
-
-## 8. QoS
+## 6. QoS, rosbag y diagnóstico
 
 ```bash
-ros2 topic info /message --verbose
-ros2 topic pub --qos-reliability reliable --rate 2 /test std_msgs/msg/String 'data: "a"'
-```
-
-Compare `reliable` y `best_effort`, y explique qué política corresponde a una odometría, un comando o un diagnóstico.
-
-## 9. rosbag
-
-```bash
+ros2 topic info /turtle1/cmd_vel --verbose
 ros2 bag record -o prueba_turtlesim /turtle1/pose /turtle1/cmd_vel
+```
+
+Detenga el registro con `Ctrl+C`. Después:
+
+```bash
 ros2 bag info prueba_turtlesim
 ros2 bag play prueba_turtlesim
+ros2 doctor --report
+ros2 daemon status
 ```
 
-Pregunte si el registro captura todo lo necesario: topics, QoS, timestamps, configuración y versión del software.
+Evidencia: indique si el registro y el grafo contienen suficiente información para reproducir la prueba.
 
-## 10. Launch y múltiples procesos
+## 7. Cierre
 
-Compare dos terminales manuales con un launch. Identifique qué se automatiza y qué permanece como responsabilidad de cada nodo.
+Cada estudiante debe poder explicar:
 
-Después continúe con `lesson_urdf` y repita el análisis usando:
+- qué nodo publica y cuál consume;
+- topic, tipo, unidades y frecuencia;
+- diferencias entre CLI, Python y C++;
+- cuándo usar topic, service, action o parameter;
+- por qué una compilación correcta no basta para validar el comportamiento.
 
-```bash
-ros2 topic echo /joint_states
-ros2 run tf2_ros tf2_echo world end
-ros2 node list
-```
-
-## Uso de asistentes de código
-
-Puede pedir al asistente que:
-
-- explique un traceback o un mensaje de CLI;
-- proponga una variante pequeña del nodo;
-- genere una prueba para un callback;
-- revise el diff antes de ejecutar.
-
-Debe verificar siempre:
-
-- nombres y tipos con `ros2 interface`;
-- paquetes con `ros2 pkg`;
-- dependencias en `package.xml`;
-- ejecución real con `colcon build` y ROS 2;
-- que la modificación no invente parámetros, nodos o topics.
-
-No acepte código solo porque “compila”: debe explicar qué nodo crea, qué publica o suscribe y cómo se detiene.
+La explicación se verifica con comandos y con una ejecución real, no solo con la lectura del código.

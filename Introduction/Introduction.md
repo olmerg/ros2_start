@@ -1,12 +1,14 @@
-# Introducción a ROS 2
+# Introducción conceptual a ROS 2
 
-## 1. Qué problema resuelve
+Esta sección explica los conceptos. Los comandos, experimentos y comparaciones Python/C++ están en [EXPLORACION.md](../EXPLORACION.md).
 
-ROS 2 permite integrar procesos de robótica mediante interfaces y herramientas comunes. Un sistema puede separar sensores, percepción, planificación, control y visualización en nodos independientes.
+## Qué problema resuelve
 
-ROS 2 no reemplaza un sistema operativo, un simulador ni un algoritmo de control. Su función es conectar componentes, descubrirlos y transportar datos entre ellos.
+ROS 2 conecta procesos de robótica mediante interfaces y herramientas comunes. Permite separar sensores, percepción, planificación, control y visualización en componentes independientes.
 
-## 2. Capas principales
+ROS 2 no reemplaza el sistema operativo, el simulador ni el algoritmo de control. Su función es descubrir componentes y transportar datos entre ellos.
+
+## Capas principales
 
 ```text
 Aplicación: nodos, paquetes y algoritmos
@@ -18,124 +20,63 @@ RCL + RMW
 DDS y middleware
 ```
 
-El código de la aplicación usa nodos y mensajes. RMW y DDS resuelven descubrimiento, transporte y políticas de comunicación.
+- `rclpy` es la biblioteca cliente de Python.
+- `rclcpp` es la biblioteca cliente de C++.
+- RCL define la funcionalidad común de los clientes.
+- RMW abstrae el middleware utilizado por la instalación.
+- DDS descubre participantes y transporta los datos.
 
-## 3. Nodos y grafo
+## Unidades organizativas
 
-Un nodo es un proceso con una responsabilidad delimitada. Los nodos pueden publicar, suscribirse, ofrecer servicios, ejecutar acciones y declarar parámetros.
+- Un **nodo** es un proceso con una responsabilidad delimitada.
+- Un **paquete** distribuye código, dependencias, configuración o recursos.
+- Un **workspace** contiene paquetes bajo `src/` y produce `build/`, `install/` y `log/`.
+- El **underlay** es la instalación base, como `/opt/ros/humble`.
+- El **overlay** es la instalación construida localmente, como `/workspace/install`.
+- Un archivo **launch** organiza el arranque de varios nodos con una configuración común.
 
-Con TurtleSim activo:
-
-```bash
-ros2 node list
-ros2 node info /turtlesim
-ros2 run rqt_graph rqt_graph
-```
-
-Preguntas para observar:
-
-- ¿Qué nodo produce cada topic?
-- ¿Qué nodo lo consume?
-- ¿Qué tipo de mensaje usa?
-- ¿Qué pasaría si desaparece un publicador?
-
-## 4. Comunicación
+## Mecanismos de comunicación
 
 ### Topics
 
-Canal continuo de mensajes entre publicadores y suscriptores.
-
-```bash
-ros2 topic list -t
-ros2 topic echo /turtle1/cmd_vel
-ros2 topic hz /turtle1/pose
-```
+Un topic transporta un flujo continuo de mensajes entre publicadores y suscriptores. El productor y el consumidor no necesitan conocerse directamente; deben usar el mismo nombre y tipo.
 
 ### Services
 
-Solicitud breve y respuesta única.
-
-```bash
-ros2 service list
-ros2 service call /clear std_srvs/srv/Empty
-```
+Un service responde a una solicitud concreta con una respuesta única. Es apropiado para operaciones breves como limpiar una escena o consultar un estado.
 
 ### Actions
 
-Tareas largas con meta, feedback, resultado y cancelación.
-
-```bash
-ros2 action list
-ros2 action send_goal /turtle1/rotate_absolute turtlesim/action/RotateAbsolute '{theta: 1.57}' --feedback
-```
+Una action representa una tarea larga. Tiene objetivo, feedback durante la ejecución, resultado final y posibilidad de cancelación.
 
 ### Parameters
 
-Configuración de un nodo durante su ejecución.
+Un parameter configura un nodo durante su ejecución. No es un dato periódico de sensor: pertenece a la configuración o al estado de control del nodo.
 
-```bash
-ros2 param list /turtlesim
-ros2 param describe /turtlesim background_r
-ros2 param get /turtlesim background_r
-```
+## Mensajes, tiempo y QoS
 
-## 5. Tipo, frecuencia y tiempo
+Un mensaje define los campos y tipos que viajan por un canal. El sistema debe conservar compatibilidad en nombres, tipos, unidades, orden y marcos de referencia.
 
-Un mensaje debe tener tipo compatible en ambos extremos. También importan la frecuencia, las unidades, los timestamps y las políticas de entrega.
+También deben considerarse:
 
-Preguntas de discusión:
+- frecuencia de publicación;
+- timestamp y antigüedad del dato;
+- profundidad de cola;
+- fiabilidad `reliable` o `best_effort`;
+- durabilidad, historial y entrega de muestras;
+- pérdida, retraso y saturación del consumidor.
 
-- ¿Un dato correcto pero antiguo sigue siendo útil?
-- ¿Conviene recuperar una muestra antigua o priorizar la más reciente?
-- ¿Qué ocurre si un nodo publica más rápido que otro puede procesar?
+Un dato correcto pero antiguo puede dejar de ser útil para control. La política QoS se elige según la semántica del dato, no porque una opción sea universalmente superior.
 
-## 6. Workspace, paquete y overlay
+## Herramientas de observación
 
-- `workspace`: directorio que contiene paquetes bajo `src/`.
-- `package`: unidad distribuible de código, configuración o recursos.
-- `underlay`: instalación base, por ejemplo `/opt/ros/humble`.
-- `overlay`: instalación local, por ejemplo `/workspace/install`.
+- **CLI de ROS 2:** inspecciona nodos, topics, tipos, servicios, acciones, parámetros y paquetes.
+- **RQT:** organiza plugins para grafo, topics, parámetros y logs.
+- **RViz2:** visualiza modelos, transformaciones, sensores y datos 3D.
+- **rosbag:** registra streams de datos para analizar o reproducir una prueba.
 
-```bash
-cd /workspace
-colcon build --symlink-install
-source install/setup.bash
-```
+## Relación entre Python y C++
 
-## 7. Herramientas visuales
+Python y C++ implementan la misma arquitectura ROS 2 mediante `rclpy` y `rclcpp`. Un nodo Python puede comunicarse con uno C++, porque comparten nombres, mensajes, QoS y middleware.
 
-### RQT
-
-RQT permite explorar el grafo, topics, parámetros, servicios y logs mediante plugins.
-
-```bash
-rqt
-ros2 run rqt_graph rqt_graph
-```
-
-### RViz2
-
-RViz2 visualiza transformaciones, modelos de robot, sensores y otros datos 3D.
-
-### rosbag
-
-Registra topics para repetir y analizar una prueba.
-
-```bash
-ros2 bag record -a
-ros2 bag info <carpeta_bag>
-ros2 bag play <carpeta_bag>
-```
-
-## 8. Launch
-
-Un launch inicia varios nodos con la misma configuración. El sistema sigue siendo un conjunto de nodos; launch solo organiza el arranque.
-
-La siguiente práctica usa TurtleSim para observar este principio antes de usar el launch de `lesson_urdf`.
-
-## 9. Qué practicar a continuación
-
-- Mover TurtleSim por teclado y luego por un publicador Python.
-- Sustituir un comando de terminal por código.
-- Observar el mismo sistema desde CLI, RQT y rosbag.
-- Ejecutar [EXPLORACION.md](../EXPLORACION.md) y formular nuevas preguntas sobre el grafo.
+La comparación útil no es cuál lenguaje es mejor. Es identificar qué cambia en sintaxis, compilación y ejecución, y qué permanece igual en el grafo y el comportamiento.

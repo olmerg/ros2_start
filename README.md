@@ -1,37 +1,34 @@
 # ROS 2 Start
 
-Entorno y ejercicios introductorios para aprender ROS 2 Humble con TurtleSim, Python, herramientas de inspección y `lesson_urdf` como práctica posterior.
+Entorno y ejercicios introductorios para ROS 2 Humble con TurtleSim, Python, C++ y herramientas de inspección.
 
-## Ruta del proyecto
+## Ruta recomendada
 
-1. [Introducción a ROS 2](Introduction/Introduction.md)
-2. [Programación básica con Python](src/py_basic_examples/README.md)
-3. [Tareas de exploración](EXPLORACION.md)
-4. Práctica URDF: [lesson_urdf](https://github.com/olmerg/lesson_urdf)
+1. Teoría: [Introducción a ROS 2](Introduction/Introduction.md).
+2. Referencia Python: [Ejemplos con rclpy](src/py_basic_examples/README.md).
+3. Referencia C++: [Ejemplos con rclcpp](src/cpp_basic_examples/README.md).
+4. Práctica guiada: [Exploración de ROS 2](EXPLORACION.md).
+5. Siguiente práctica: `lesson_urdf`.
 
 El repositorio usa Ubuntu 22.04 y ROS 2 Humble dentro de Docker. `lesson_urdf` ya es un repositorio independiente.
 
 ## Iniciar el entorno
 
-Desde WSL2 con Docker Desktop:
+Desde PowerShell, dentro de `ros2_start`, construye e inicia el contenedor la primera vez o después de cambiar la configuración:
 
-```bash
-docker compose -f docker-compose.yml -f compose.wsl.yaml up --build
+```powershell
+docker compose -f docker-compose.yml -f compose.wsl.yaml up -d --build
 ```
 
-Desde Linux nativo:
+Después abre todas las terminales que necesites con:
 
-```bash
-docker compose -f docker-compose.yml -f compose.linux.yaml up --build
-```
-
-El contenedor compila el workspace al iniciar y abre una terminal con el entorno cargado. Para otra terminal:
-
-```bash
+```powershell
 docker compose -f docker-compose.yml -f compose.wsl.yaml exec ros2-start bash
 ```
 
-En Linux cambie `compose.wsl.yaml` por `compose.linux.yaml`.
+Dentro de `bash`, ROS 2 ya está cargado. Ejecuta libremente TurtleSim, RQt, nodos Python, nodos C++ o comandos CLI.
+
+En Linux nativo sustituye `compose.wsl.yaml` por `compose.linux.yaml`.
 
 ## Compilación manual
 

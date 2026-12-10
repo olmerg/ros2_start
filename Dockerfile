@@ -17,7 +17,9 @@ RUN apt-get update \
 WORKDIR /workspace
 COPY . /workspace
 COPY .docker/ros2-start-entrypoint.sh /usr/local/bin/ros2-start-entrypoint
-RUN chmod +x /usr/local/bin/ros2-start-entrypoint
+RUN chmod +x /usr/local/bin/ros2-start-entrypoint \
+    && printf '\nsource /opt/ros/humble/setup.bash\n' >> /root/.bashrc \
+    && printf '[ -f /workspace/install/setup.bash ] && source /workspace/install/setup.bash\n' >> /root/.bashrc
 
-ENTRYPOINT ["/ros_entrypoint.sh", "/usr/local/bin/ros2-start-entrypoint"]
-CMD ["bash"]
+ENTRYPOINT ["/ros_entrypoint.sh"]
+CMD ["/usr/local/bin/ros2-start-entrypoint"]

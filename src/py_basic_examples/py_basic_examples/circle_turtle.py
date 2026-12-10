@@ -23,7 +23,7 @@ class MinimalPublisher(Node):
 
     def __init__(self):
         super().__init__('turtle_circle')
-        self.publisher_ = self.create_publisher(Twist, 'cmd_vel', 10)
+        self.publisher_ = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
         timer_period = 0.5  # seconds
         self.timer = self.create_timer(timer_period, self.timer_callback)
         self.i = 0
