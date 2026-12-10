@@ -1,0 +1,11 @@
+services:
+  ros2-start:
+    environment:
+      DISPLAY: ":0"
+      WAYLAND_DISPLAY: "wayland-0"
+      XDG_RUNTIME_DIR: /tmp/runtime-root
+      PULSE_SERVER: /mnt/wslg/PulseServer
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    volumes:
+      - /run/desktop/mnt/host/wslg:/mnt/wslg:rw
+      - /run/desktop/mnt/host/wslg/.X11-unix:/tmp/.X11-unix:rw
